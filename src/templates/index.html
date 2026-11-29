@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Warehouse Manager</title>
+    <style>
+        body { max-width: 800px; margin: 2rem auto; font-family: sans-serif; }
+        form { display: inline-block; margin: 0.25rem 0; }
+        .error { color: darkred; }
+        .warehouse { border: 1px solid #ccc; padding: 1rem; margin: 1rem 0; }
+        input { margin-right: 0.25rem; }
+    </style>
+</head>
+<body>
+    <h1>Warehouses</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p class="error">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <h2>Create warehouse</h2>
+    <form action="{{ url_for('create_warehouse') }}" method="post">
+        <label>Name
+            <input type="text" name="name" required>
+        </label>
+        <label>Capacity
+            <input type="number" name="capacity" min="0.01" step="any" required>
+        </label>
+        <button type="submit">Create</button>
+    </form>
+
+    {% if warehouses %}
+        {% for name, warehouse in warehouses.items() %}
+            <section class="warehouse">
+                <h2>{{ name }}</h2>
+                <p>Balance: {{ warehouse.saldo }}</p>
+                <p>Capacity: {{ warehouse.tilavuus }}</p>
+                <p>Free space: {{ warehouse.paljonko_mahtuu() }}</p>
+
+                <form action="{{ url_for('add_to_warehouse', name=name) }}"
+                      method="post">
+                    <label>Amount
+                        <input type="number" name="amount" min="0.01"
+                               step="any" required>
+                    </label>
+                    <button type="submit">Add</button>
+                </form>
+
+                <form action="{{ url_for('take_from_warehouse', name=name) }}"
+                      method="post">
+                    <label>Amount
+                        <input type="number" name="amount" min="0.01"
+                               step="any" required>
+                    </label>
+                    <button type="submit">Take</button>
+                </form>
+            </section>
+        {% endfor %}
+    {% else %}
+        <p>No warehouses have been created yet.</p>
+    {% endif %}
+</body>
+</html>
