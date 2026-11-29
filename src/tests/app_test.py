@@ -1,13 +1,15 @@
 import pytest
 
-from app import app, warehouses
+from app import app, add_warnings, warehouses
 
 
 @pytest.fixture(autouse=True)
 def clear_warehouses():
     warehouses.clear()
+    add_warnings.clear()
     yield
     warehouses.clear()
+    add_warnings.clear()
 
 
 @pytest.fixture
@@ -76,3 +78,17 @@ def test_invalid_amount_does_not_change_balance(client):
 
     assert warehouses["Main"].saldo == 0
     assert b"positive number" in response.data
+
+
+def test_overcapacity_add_shows_dropped_amount(client):
+    client.post("/warehouses", data={"name": "Main", "capacity": "10"})
+    response = client.post(
+        "/warehouses/Main/add",
+        data={"amount": "15"},
+        follow_redirects=True,
+    )
+
+    assert b"overcapacity-warning" in response.data
+    assert b"5" in response.data
+    assert b"dropped" in response.data
+    assert warehouses["Main"].saldo == 10

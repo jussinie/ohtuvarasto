@@ -8,6 +8,7 @@
         body { max-width: 800px; margin: 2rem auto; font-family: sans-serif; }
         form { display: inline-block; margin: 0.25rem 0; }
         .error { color: darkred; }
+        .overcapacity-warning { color: red; margin-left: 0.5rem; }
         .warehouse { border: 1px solid #ccc; padding: 1rem; margin: 1rem 0; }
         input { margin-right: 0.25rem; }
     </style>
@@ -38,7 +39,15 @@
         {% for name, warehouse in warehouses.items() %}
             <section class="warehouse">
                 <h2>{{ name }}</h2>
-                <p>Balance: {{ warehouse.saldo }}</p>
+                <p>
+                    Balance: {{ warehouse.saldo }}
+                    {% if add_warnings.get(name) %}
+                        <span class="overcapacity-warning">
+                            Warning: {{ add_warnings[name] }} dropped
+                            because the capacity was exceeded.
+                        </span>
+                    {% endif %}
+                </p>
                 <p>Capacity: {{ warehouse.tilavuus }}</p>
                 <p>Free space: {{ warehouse.paljonko_mahtuu() }}</p>
 

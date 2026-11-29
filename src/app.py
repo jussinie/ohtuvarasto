@@ -8,6 +8,7 @@ from varasto import Varasto
 app = Flask(__name__)
 app.secret_key = "development-only"
 warehouses = {}
+add_warnings = {}
 
 
 def positive_number(value, field_name):
@@ -21,15 +22,36 @@ def positive_number(value, field_name):
 
 
 def warehouse_by_name(name):
-    for stored_name, warehouse in warehouses.items():
-        if stored_name.casefold() == name.casefold():
+    for warehouse_name, warehouse in warehouses.items():
+        if warehouse_name.casefold() == name.casefold():
             return warehouse
     return None
 
 
+def stored_name(name):
+    for stored_name_key in warehouses:
+        if stored_name_key.casefold() == name.casefold():
+            return stored_name_key
+    return name
+
+
+def apply_add(name, warehouse, amount):
+    dropped = max(amount - warehouse.paljonko_mahtuu(), 0)
+    warehouse.lisaa_varastoon(amount)
+    warning_name = stored_name(name)
+    if dropped > 0:
+        add_warnings[warning_name] = dropped
+    else:
+        add_warnings.pop(warning_name, None)
+
+
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html", warehouses=warehouses)
+    return render_template(
+        "index.html",
+        warehouses=warehouses,
+        add_warnings=add_warnings,
+    )
 
 
 @app.route("/create", methods=["POST"])
@@ -62,7 +84,7 @@ def add_to_warehouse(name):
     elif error:
         flash(error)
     else:
-        warehouse.lisaa_varastoon(amount)
+        apply_add(name, warehouse, amount)
     return redirect(url_for("index"))
 
 
@@ -77,4 +99,5 @@ def take_from_warehouse(name):
         flash(error)
     else:
         warehouse.ota_varastosta(amount)
+        add_warnings.pop(stored_name(name), None)
     return redirect(url_for("index"))
